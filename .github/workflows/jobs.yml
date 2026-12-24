@@ -1,0 +1,25 @@
+name: Job alert
+on:
+  schedule:
+    - cron: '30 1 * * *'   # 7:00 AM IST
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 jobs.py
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: |
+          if [ -f seen.txt ]; then
+            git config user.name "job-bot"
+            git config user.email "job-bot@users.noreply.github.com"
+            git add seen.txt
+            git diff --cached --quiet || (git commit -m "update seen jobs" && git push)
+          fi
